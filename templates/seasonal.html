@@ -1,0 +1,488 @@
+{% extends "base.html" %}
+
+{% block title %}Anime Musiman - Anime Bot{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="bi bi-calendar-event"></i> Anime Musiman Summer 2025</h2>
+                    <p class="text-muted mb-0">Temukan anime terbaru musim ini dan kelola tracking kamu</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary" onclick="refreshSeasonalData()">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh Data
+                    </button>
+                    <button class="btn btn-success" id="massTrackBtn">
+                        <i class="bi bi-plus-circle"></i> Auto Track Qualified
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h4 id="totalCount">{{ seasonal_anime|length }}</h4>
+                    <small>Total Anime</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h4 id="trackedCount">{{ seasonal_anime|selectattr("is_tracked")|list|length }}</h4>
+                    <small>Sudah Di-Track</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h4 id="qualifiedCount">{{ seasonal_anime|selectattr("meets_criteria")|list|length }}</h4>
+                    <small>Memenuhi Kriteria</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h4 id="airingCount">{{ seasonal_anime|selectattr("status", "equalto", "Currently Airing")|list|length }}</h4>
+                    <small>Sedang Tayang</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter and Search -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control" id="searchInput" placeholder="Cari anime...">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="filter" id="all" value="all" checked>
+                                <label class="btn btn-outline-primary" for="all">Semua</label>
+                                
+                                <input type="radio" class="btn-check" name="filter" id="tracked" value="tracked">
+                                <label class="btn btn-outline-success" for="tracked">Tracked</label>
+                                
+                                <input type="radio" class="btn-check" name="filter" id="qualified" value="qualified">
+                                <label class="btn btn-outline-warning" for="qualified">Qualified</label>
+                                
+                                <input type="radio" class="btn-check" name="filter" id="untracked" value="untracked">
+                                <label class="btn btn-outline-secondary" for="untracked">Untracked</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anime Grid -->
+    <div class="row" id="animeGrid">
+        {% for anime in seasonal_anime %}
+        <div class="col-xl-3 col-lg-4 col-md-6 mb-4 anime-item" 
+             data-title="{{ anime.title|lower }}"
+             data-tracked="{{ anime.is_tracked|lower }}" 
+             data-qualified="{{ anime.meets_criteria|lower }}"
+             data-status="{{ anime.status|lower }}">
+            <div class="card h-100 shadow-sm anime-card {% if anime.is_tracked %}border-success{% elif anime.meets_criteria %}border-warning{% endif %}">
+                <!-- Image Section -->
+                <div class="position-relative">
+                    {% if anime.image_url %}
+                    <img src="{{ anime.image_url }}" class="card-img-top" 
+                         style="height: 300px; object-fit: cover;" alt="{{ anime.title }}">
+                    {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" 
+                         style="height: 300px;">
+                        <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Status Badges -->
+                    <div class="position-absolute top-0 start-0 m-2">
+                        {% if anime.is_tracked %}
+                        <span class="badge bg-success mb-1">
+                            <i class="bi bi-check-circle"></i> Tracked
+                        </span>
+                        {% endif %}
+                        {% if anime.meets_criteria and not anime.is_tracked %}
+                        <span class="badge bg-warning text-dark mb-1">
+                            <i class="bi bi-star"></i> Qualified
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Score Badge -->
+                    {% if anime.score and anime.score > 0 %}
+                    <div class="position-absolute top-0 end-0 m-2">
+                        <span class="badge bg-dark">
+                            <i class="bi bi-star-fill"></i> {{ "%.1f"|format(anime.score) }}
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Card Body -->
+                <div class="card-body d-flex flex-column">
+                    <h6 class="card-title mb-2" title="{{ anime.title }}">
+                        {{ anime.title[:50] + '...' if anime.title|length > 50 else anime.title }}
+                    </h6>
+                    
+                    <!-- Info Row -->
+                    <div class="row text-center mb-3">
+                        <div class="col-4">
+                            <small class="text-muted">Score</small><br>
+                            <strong>{{ "%.1f"|format(anime.score) if anime.score else 'N/A' }}</strong>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">Episodes</small><br>
+                            <strong>{{ anime.episodes if anime.episodes else '?' }}</strong>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">Popularity</small><br>
+                            <strong>#{{ anime.popularity if anime.popularity != 999999 else 'N/A' }}</strong>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Badge -->
+                    <div class="mb-3">
+                        <span class="badge {% if anime.status == 'Currently Airing' %}bg-success{% elif anime.status == 'Finished Airing' %}bg-primary{% else %}bg-secondary{% endif %}">
+                            {{ anime.status }}
+                        </span>
+                    </div>
+                    
+                    <!-- Synopsis -->
+                    {% if anime.synopsis %}
+                    <p class="card-text small text-muted flex-grow-1" style="font-size: 0.8rem;">
+                        {{ anime.synopsis[:100] + '...' if anime.synopsis|length > 100 else anime.synopsis }}
+                    </p>
+                    {% endif %}
+                    
+                    <!-- Action Buttons -->
+                    <div class="mt-auto">
+                        <div class="d-grid gap-2">
+                            {% if anime.is_tracked %}
+                            <button class="btn btn-outline-danger btn-sm" 
+                                    onclick="untrackAnime({{ anime.mal_id }}, this)" 
+                                    data-title="{{ anime.title|replace('"', '&quot;')|replace("'", '&#39;') }}">
+                                <i class="bi bi-trash"></i> Untrack
+                            </button>
+                            {% else %}
+                            <button class="btn btn-success btn-sm" 
+                                    onclick="trackAnime({{ anime.mal_id }}, this)" 
+                                    data-title="{{ anime.title|replace('"', '&quot;')|replace("'", '&#39;') }}">
+                                <i class="bi bi-plus"></i> Track Anime
+                            </button>
+                            {% endif %}
+                            <a href="{{ anime.url }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-box-arrow-up-right"></i> Lihat di MAL
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Empty State -->
+    {% if not seasonal_anime %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card text-center py-5">
+                <div class="card-body">
+                    <i class="bi bi-exclamation-circle text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="mt-3">Belum Ada Data Seasonal</h4>
+                    <p class="text-muted">Data anime seasonal belum tersedia. Coba refresh halaman atau periksa koneksi internet.</p>
+                    <button class="btn btn-primary" onclick="location.reload()">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh Halaman
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Info Card -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="bi bi-info-circle"></i> Tentang Auto-Discovery
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-8">
+                            <p class="card-text mb-0">
+                                Anime yang ditandai <span class="badge bg-warning text-dark">Qualified</span> 
+                                memenuhi kriteria auto-discovery dan akan otomatis ditambahkan ke tracking:
+                            </p>
+                            <ul class="mt-2 mb-0">
+                                <li><strong>Score ≥ 6.5/10</strong> (rating tinggi dari komunitas)</li>
+                                <li><strong>Popularitas ≤ #1000</strong> (banyak diminati)</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <small class="text-muted">Data diperbarui setiap 30 menit</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3 mb-0">Memproses permintaan...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const filterInputs = document.querySelectorAll('input[name="filter"]');
+    const animeItems = document.querySelectorAll('.anime-item');
+    
+    // Search functionality
+    searchInput.addEventListener('input', function() {
+        filterAndSearch();
+    });
+    
+    // Filter functionality
+    filterInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            filterAndSearch();
+        });
+    });
+    
+    function filterAndSearch() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const selectedFilter = document.querySelector('input[name="filter"]:checked').value;
+        
+        animeItems.forEach(item => {
+            const title = item.dataset.title;
+            const tracked = item.dataset.tracked === 'true';
+            const qualified = item.dataset.qualified === 'true';
+            
+            // Check search match
+            const matchesSearch = title.includes(searchTerm);
+            
+            // Check filter match
+            let matchesFilter = false;
+            switch(selectedFilter) {
+                case 'all':
+                    matchesFilter = true;
+                    break;
+                case 'tracked':
+                    matchesFilter = tracked;
+                    break;
+                case 'qualified':
+                    matchesFilter = qualified && !tracked;
+                    break;
+                case 'untracked':
+                    matchesFilter = !tracked;
+                    break;
+            }
+            
+            // Show/hide item
+            if (matchesSearch && matchesFilter) {
+                item.style.display = 'block';
+                item.style.animation = 'fadeIn 0.3s ease';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+        
+        updateCounts();
+    }
+    
+    function updateCounts() {
+        const visibleItems = document.querySelectorAll('.anime-item[style*="display: block"], .anime-item:not([style*="display: none"])');
+        const trackedItems = Array.from(visibleItems).filter(item => item.dataset.tracked === 'true');
+        const qualifiedItems = Array.from(visibleItems).filter(item => item.dataset.qualified === 'true');
+        const airingItems = Array.from(visibleItems).filter(item => item.dataset.status === 'currently airing');
+        
+        document.getElementById('totalCount').textContent = visibleItems.length;
+        document.getElementById('trackedCount').textContent = trackedItems.length;
+        document.getElementById('qualifiedCount').textContent = qualifiedItems.length;
+        document.getElementById('airingCount').textContent = airingItems.length;
+    }
+    
+    // Mass track button
+    document.getElementById('massTrackBtn').addEventListener('click', function() {
+        const qualifiedItems = document.querySelectorAll('.anime-item[data-qualified="true"][data-tracked="false"]');
+        
+        if (qualifiedItems.length === 0) {
+            alert('Tidak ada anime qualified yang belum di-track.');
+            return;
+        }
+        
+        if (!confirm(`Auto track ${qualifiedItems.length} anime yang memenuhi kriteria?`)) return;
+        
+        showLoading();
+        
+        fetch('/api/autodiscover', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            alert('Error: ' + error.message);
+        });
+    });
+});
+
+function trackAnime(animeId, button) {
+    const title = button.getAttribute('data-title');
+    showLoading();
+    
+    fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({anime_id: animeId})
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoading();
+        if (data.success) {
+            showToast(`${title} berhasil ditambahkan ke tracking!`, 'success');
+            location.reload();
+        } else {
+            showToast('Error: ' + (data.error || 'Unknown error'), 'error');
+        }
+    })
+    .catch(error => {
+        hideLoading();
+        showToast('Error: ' + error.message, 'error');
+    });
+}
+
+function untrackAnime(animeId, button) {
+    const title = button.getAttribute('data-title');
+    
+    if (!confirm(`Yakin ingin berhenti tracking "${title}"?`)) return;
+    
+    showLoading();
+    
+    fetch('/api/untrack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({anime_id: animeId})
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoading();
+        if (data.success) {
+            showToast(`${title} berhasil dihapus dari tracking!`, 'success');
+            location.reload();
+        } else {
+            showToast('Error: ' + (data.error || 'Unknown error'), 'error');
+        }
+    })
+    .catch(error => {
+        hideLoading();
+        showToast('Error: ' + error.message, 'error');
+    });
+}
+
+function refreshSeasonalData() {
+    showLoading();
+    location.reload();
+}
+
+function showLoading() {
+    const modal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    modal.show();
+}
+
+function hideLoading() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('loadingModal'));
+    if (modal) modal.hide();
+}
+
+function showToast(message, type) {
+    // Create toast if not exists
+    if (!document.getElementById('toastContainer')) {
+        const container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(container);
+    }
+    
+    const toastHtml = `
+        <div class="toast align-items-center text-white bg-${type === 'success' ? 'success' : 'danger'} border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('toastContainer').insertAdjacentHTML('beforeend', toastHtml);
+    const toastElement = document.getElementById('toastContainer').lastElementChild;
+    const toast = new bootstrap.Toast(toastElement);
+    toast.show();
+    
+    // Remove toast after hiding
+    toastElement.addEventListener('hidden.bs.toast', () => {
+        toastElement.remove();
+    });
+}
+
+// CSS Animation
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .anime-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .anime-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

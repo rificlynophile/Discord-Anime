@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Tracking - Discord Anime Bot{% endblock %}
+
+{% block content %}
+<div class="grid">
+    <div class="card">
+        <h2>📺 Currently Tracking</h2>
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="Search tracked anime...">
+            </div>
+        </div>
+        <div class="anime-list" id="tracked-anime-list">
+            {% for anime in tracked_anime %}
+            <div class="anime-item" data-title="{{ anime.title.lower() }}">
+                <img src="{{ anime.image_url or '/static/images/placeholder.jpg' }}" alt="{{ anime.title }}" class="anime-poster">
+                <div class="anime-info">
+                    <h4>{{ anime.title }}</h4>
+                    <p><strong>Episodes:</strong> {{ anime.episodes_watched }}/{{ anime.total_episodes or '?' }}</p>
+                    <p><strong>Score:</strong> {{ anime.score or 'N/A' }} ⭐</p>
+                    <p><strong>Status:</strong> {{ anime.status }}</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ (anime.episodes_watched / (anime.total_episodes or 1)) * 100 }}%"></div>
+                    </div>
+                </div>
+                <div class="anime-status status-{{ anime.status.lower().replace(' ', '-') }}">
+                    {{ anime.status }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="card">
+        <h2>📊 Tracking Statistics</h2>
+        <div class="grid-4">
+            <div class="stat-item">
+                <span class="stat-value">{{ tracking_stats.total_anime }}</span>
+                <span class="stat-label">Total Anime</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value">{{ tracking_stats.completed }}</span>
+                <span class="stat-label">Completed</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value">{{ tracking_stats.watching }}</span>
+                <span class="stat-label">Watching</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value">{{ tracking_stats.total_episodes }}</span>
+                <span class="stat-label">Total Episodes</span>
+            </div>
+        </div>
+        
+        <div style="margin-top: 2rem;">
+            <h3>Recent Activity</h3>
+            <div class="anime-list">
+                {% for activity in recent_activity %}
+                <div class="anime-item">
+                    <div class="anime-info">
+                        <h4>{{ activity.anime_title }}</h4>
+                        <p>{{ activity.action }} - {{ activity.timestamp.strftime('%d/%m/%Y %H:%M') }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Search functionality
+    document.getElementById('search-input').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const animeItems = document.querySelectorAll('#tracked-anime-list .anime-item');
+        
+        animeItems.forEach(item => {
+            const title = item.getAttribute('data-title');
+            if (title.includes(searchTerm)) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}

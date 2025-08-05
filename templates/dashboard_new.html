@@ -1,0 +1,522 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Anime Bot{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Dashboard Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="dashboard-header">
+                <h1 class="dashboard-title">Anime Tracking Dashboard</h1>
+                <p class="dashboard-subtitle">Manage your anime watchlist with ease</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">📺</div>
+                <div class="stat-info">
+                    <h3>{{ anime_list|length }}</h3>
+                    <p>Total Tracked</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-info">
+                    <h3>{{ anime_list|selectattr('status', 'equalto', 'Currently Airing')|list|length }}</h3>
+                    <p>Airing Now</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <h3>{{ anime_list|selectattr('status', 'equalto', 'Finished Airing')|list|length }}</h3>
+                    <p>Completed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-info">
+                    <h3>{{ anime_list|selectattr('status', 'equalto', 'Not yet aired')|list|length }}</h3>
+                    <p>Upcoming</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label>Filter by Status:</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Anime</option>
+                        <option value="Currently Airing">Currently Airing</option>
+                        <option value="Finished Airing">Finished Airing</option>
+                        <option value="Not yet aired">Not yet aired</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Sort by:</label>
+                    <select id="sortBy" class="form-select">
+                        <option value="title">Title (A-Z)</option>
+                        <option value="progress">Progress</option>
+                        <option value="status">Status</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <button id="searchToggle" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> Search Anime
+                    </button>
+                </div>
+                
+                <div class="control-group">
+                    <button id="autoDiscoverBtn" class="btn btn-success">
+                        <i class="bi bi-stars"></i> Auto Discover
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Panel (Hidden by default) -->
+    <div id="searchPanel" class="row mb-4" style="display: none;">
+        <div class="col-12">
+            <div class="search-container">
+                <div class="input-group">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search for anime to track...">
+                    <button id="searchBtn" class="btn btn-primary">Search</button>
+                </div>
+                <div id="searchResults" class="search-results mt-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anime Grid -->
+    <div class="row">
+        <div class="col-12">
+            {% if anime_list %}
+                <!-- Pagination Info -->
+                <div class="pagination-header">
+                    <span class="pagination-info">
+                        Showing <span id="currentStart">1</span>-<span id="currentEnd">4</span> of <span id="totalCount">{{ anime_list|length }}</span> anime
+                    </span>
+                    <div class="pagination-controls">
+                        <button id="prevBtn" class="btn btn-outline-secondary" disabled>
+                            <i class="bi bi-chevron-left"></i> Previous
+                        </button>
+                        <span id="pageIndicator" class="page-indicator">Page 1</span>
+                        <button id="nextBtn" class="btn btn-outline-secondary">
+                            Next <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Anime Cards Grid -->
+                <div id="animeContainer" class="anime-grid">
+                    {% for anime in anime_list %}
+                    <div class="anime-card-wrapper" data-status="{{ anime.status }}" data-title="{{ anime.title|lower|e }}" data-progress="{{ anime.progress }}" data-index="{{ loop.index0 }}" data-anime-id="{{ anime.id }}">
+                        <div class="anime-card">
+                            <div class="anime-image">
+                                <img src="{{ anime.image_url or '/static/images/placeholder.svg' }}" 
+                                     alt="{{ anime.title|e }}"
+                                     onerror="this.src='/static/images/placeholder.svg'">
+                                <div class="anime-status-badge">
+                                    <span class="badge bg-{{ 'success' if anime.status == 'Currently Airing' else ('primary' if anime.status == 'Finished Airing' else 'warning') }}">
+                                        {{ anime.status }}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="anime-content">
+                                <h5 class="anime-title">{{ anime.title|e }}</h5>
+                                {% if anime.title_english and anime.title_english != anime.title %}
+                                    <p class="anime-english-title">{{ anime.title_english|e }}</p>
+                                {% endif %}
+                                
+                                <div class="anime-progress-section">
+                                    <div class="progress-text episode-count">
+                                        Loading episodes...
+                                    </div>
+                                </div>
+                                
+                                <div class="anime-actions">
+                                    {% if anime.url %}
+                                        <a href="{{ anime.url }}" target="_blank" class="action-btn">
+                                            <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                    {% endif %}
+                                    <button class="action-btn danger" onclick="removeAnime('{{ anime.id }}')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-collection"></i>
+                    <h3>No Anime Tracked Yet</h3>
+                    <p>Start tracking anime by searching for titles or using auto-discovery.</p>
+                    <button id="emptySearchBtn" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Search for Anime
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 mb-0">Processing...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Dashboard JavaScript
+let currentPage = 1;
+const itemsPerPage = 6;
+let filteredAnime = [];
+let allAnime = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeDashboard();
+});
+
+function initializeDashboard() {
+    // Get all anime cards
+    allAnime = Array.from(document.querySelectorAll('.anime-card-wrapper'));
+    filteredAnime = [...allAnime];
+    
+    // Initialize pagination
+    updatePagination();
+    
+    // Event listeners
+    document.getElementById('statusFilter')?.addEventListener('change', filterAnime);
+    document.getElementById('sortBy')?.addEventListener('change', sortAnime);
+    document.getElementById('searchToggle')?.addEventListener('click', toggleSearch);
+    document.getElementById('emptySearchBtn')?.addEventListener('click', toggleSearch);
+    document.getElementById('searchBtn')?.addEventListener('click', performSearch);
+    document.getElementById('autoDiscoverBtn')?.addEventListener('click', autoDiscover);
+    document.getElementById('prevBtn')?.addEventListener('click', () => changePage(-1));
+    document.getElementById('nextBtn')?.addEventListener('click', () => changePage(1));
+    
+    // Enter key for search
+    document.getElementById('searchInput')?.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            performSearch();
+        }
+    });
+}
+
+function updatePagination() {
+    const totalItems = filteredAnime.length;
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    
+    // Hide all cards first
+    allAnime.forEach(card => card.style.display = 'none');
+    
+    // Show cards for current page
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+    
+    for (let i = startIndex; i < endIndex; i++) {
+        if (filteredAnime[i]) {
+            filteredAnime[i].style.display = 'block';
+        }
+    }
+    
+    // Update pagination controls
+    const currentStart = document.getElementById('currentStart');
+    const currentEnd = document.getElementById('currentEnd');
+    const totalCount = document.getElementById('totalCount');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    
+    if (currentStart) currentStart.textContent = totalItems > 0 ? startIndex + 1 : 0;
+    if (currentEnd) currentEnd.textContent = endIndex;
+    if (totalCount) totalCount.textContent = totalItems;
+    if (pageIndicator) pageIndicator.textContent = `Page ${currentPage} of ${totalPages || 1}`;
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+}
+
+function changePage(direction) {
+    const totalPages = Math.ceil(filteredAnime.length / itemsPerPage);
+    const newPage = currentPage + direction;
+    
+    if (newPage >= 1 && newPage <= totalPages) {
+        currentPage = newPage;
+        updatePagination();
+    }
+}
+
+function filterAnime() {
+    const status = document.getElementById('statusFilter').value;
+    
+    if (status === 'all') {
+        filteredAnime = [...allAnime];
+    } else {
+        filteredAnime = allAnime.filter(card => 
+            card.getAttribute('data-status') === status
+        );
+    }
+    
+    currentPage = 1;
+    updatePagination();
+}
+
+function sortAnime() {
+    const sortBy = document.getElementById('sortBy').value;
+    
+    filteredAnime.sort((a, b) => {
+        let aVal, bVal;
+        
+        switch(sortBy) {
+            case 'title':
+                aVal = a.getAttribute('data-title');
+                bVal = b.getAttribute('data-title');
+                return aVal.localeCompare(bVal);
+            case 'progress':
+                aVal = parseInt(a.getAttribute('data-progress')) || 0;
+                bVal = parseInt(b.getAttribute('data-progress')) || 0;
+                return bVal - aVal; // Descending
+            case 'status':
+                aVal = a.getAttribute('data-status');
+                bVal = b.getAttribute('data-status');
+                return aVal.localeCompare(bVal);
+            default:
+                return 0;
+        }
+    });
+    
+    updatePagination();
+}
+
+function toggleSearch() {
+    const searchPanel = document.getElementById('searchPanel');
+    const isVisible = searchPanel.style.display !== 'none';
+    
+    searchPanel.style.display = isVisible ? 'none' : 'block';
+    
+    if (!isVisible) {
+        document.getElementById('searchInput').focus();
+    }
+}
+
+function performSearch() {
+    const query = document.getElementById('searchInput').value.trim();
+    if (!query) return;
+    
+    const resultsDiv = document.getElementById('searchResults');
+    resultsDiv.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div></div>';
+    
+    fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: query })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.results && data.results.length > 0) {
+            let html = '<div class="search-results-grid">';
+            data.results.forEach(anime => {
+                // Handle genres array
+                let genreHtml = '';
+                if (anime.genres && Array.isArray(anime.genres)) {
+                    genreHtml = anime.genres.slice(0, 3).map(genre => {
+                        const genreName = typeof genre === 'object' ? genre.name : genre;
+                        return `<span class="badge bg-secondary me-1" style="font-size: 0.7em;">${genreName}</span>`;
+                    }).join('');
+                }
+                
+                html += `
+                    <div class="search-result-card">
+                        <img src="${anime.image_url || '/static/images/placeholder.svg'}" alt="${anime.title.replace(/"/g, '&quot;')}">
+                        <div class="search-result-info">
+                            <h6>${anime.title.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</h6>
+                            ${anime.title_english && anime.title_english !== anime.title ? `<p class="text-muted small mb-1">${anime.title_english.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>` : ''}
+                            
+                            <!-- Genres -->
+                            ${genreHtml ? `<div class="mb-1">${genreHtml}</div>` : ''}
+                            
+                            <!-- Synopsis -->
+                            ${anime.synopsis ? `<p class="text-muted small mb-2" style="font-size: 0.8em; line-height: 1.2;">${anime.synopsis.substring(0, 100)}${anime.synopsis.length > 100 ? '...' : ''}</p>` : ''}
+                            
+                            <div class="search-result-meta mb-2">
+                                <small class="d-block"><strong>Episodes:</strong> ${anime.episodes || 'N/A'}</small>
+                                <small class="d-block"><strong>Score:</strong> ${anime.score || 'N/A'}/10</small>
+                                <small class="d-block"><strong>Status:</strong> ${anime.status || 'Unknown'}</small>
+                                ${anime.year ? `<small class="d-block"><strong>Year:</strong> ${anime.year}</small>` : ''}
+                            </div>
+                            
+                            <button class="btn btn-sm btn-success w-100" onclick="trackAnime(${anime.mal_id})">
+                                <i class="bi bi-plus"></i> Track Anime
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+        } else {
+            resultsDiv.innerHTML = '<p class="text-center text-muted">No results found</p>';
+        }
+    })
+    .catch(error => {
+        resultsDiv.innerHTML = '<p class="text-center text-danger">Search error occurred</p>';
+    });
+}
+
+function trackAnime(animeId) {
+    showLoading();
+    
+    fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ anime_id: animeId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoading();
+        if (data.success) {
+            showToast('Anime added to tracking!', 'success');
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            showToast('Failed to track anime: ' + data.error, 'error');
+        }
+    })
+    .catch(error => {
+        hideLoading();
+        showToast('Error tracking anime', 'error');
+    });
+}
+
+function removeAnime(animeId) {
+    if (!confirm('Remove this anime from tracking?')) return;
+    
+    showLoading();
+    
+    fetch('/api/untrack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ anime_id: animeId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoading();
+        if (data.success) {
+            showToast('Anime removed from tracking!', 'success');
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            showToast('Failed to remove anime: ' + data.error, 'error');
+        }
+    })
+    .catch(error => {
+        hideLoading();
+        showToast('Error removing anime', 'error');
+    });
+}
+
+function autoDiscover() {
+    const btn = document.getElementById('autoDiscoverBtn');
+    const originalText = btn.innerHTML;
+    
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Discovering...';
+    btn.disabled = true;
+    
+    fetch('/api/autodiscover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('Auto-discovery completed!', 'success');
+            setTimeout(() => location.reload(), 2000);
+        } else {
+            showToast('Auto-discovery failed: ' + data.error, 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Auto-discovery error', 'error');
+    })
+    .finally(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+}
+
+function showLoading() {
+    const modal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    modal.show();
+}
+
+function hideLoading() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('loadingModal'));
+    if (modal) modal.hide();
+}
+
+function showToast(message, type) {
+    // Simple toast notification
+    const toast = document.createElement('div');
+    toast.className = `toast-notification ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.classList.add('show');
+    }, 100);
+    
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+
+// Load current episode counts from API
+document.addEventListener('DOMContentLoaded', function() {
+    const animeCards = document.querySelectorAll('[data-anime-id]');
+    animeCards.forEach(card => {
+        const animeId = card.getAttribute('data-anime-id');
+        const episodeElement = card.querySelector('.episode-count');
+        
+        if (animeId && episodeElement) {
+            fetch(`/api/episodes/${animeId}`)
+                .then(response => response.json())
+                .then(data => {
+                    const episodes = data.current_episodes || 0;
+                    episodeElement.textContent = `Episode ${episodes}`;
+                })
+                .catch(error => {
+                    episodeElement.textContent = 'Episode ?';
+                });
+        }
+    });
+});
+</script>
+{% endblock %}

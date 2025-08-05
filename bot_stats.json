@@ -1,0 +1,135 @@
+{
+  "commands": {
+    "recommend": 14,
+    "stats": 1,
+    "search": 10,
+    "infodiscover": 2,
+    "tracklist": 17,
+    "track": 4,
+    "untrack": 1,
+    "progress": 5
+  },
+  "searches": [
+    {
+      "query": "tengen toppa gurren lagan",
+      "user_id": 834308678521847828,
+      "results_count": 5,
+      "timestamp": "2025-08-05T00:33:14.415256"
+    },
+    {
+      "query": "one piece",
+      "user_id": 834308678521847828,
+      "results_count": 0,
+      "timestamp": "2025-08-05T03:54:37.216103"
+    },
+    {
+      "query": "one piece",
+      "user_id": 834308678521847828,
+      "results_count": 0,
+      "timestamp": "2025-08-05T03:55:16.127766"
+    },
+    {
+      "query": "the Hikaru summer died",
+      "user_id": 834308678521847828,
+      "results_count": 0,
+      "timestamp": "2025-08-05T03:55:30.787170"
+    },
+    {
+      "query": "one piece",
+      "user_id": 834308678521847828,
+      "results_count": 0,
+      "timestamp": "2025-08-05T13:11:51.336959"
+    },
+    {
+      "query": "one piece",
+      "user_id": 834308678521847828,
+      "results_count": 5,
+      "timestamp": "2025-08-05T13:20:40.239897"
+    },
+    {
+      "query": "clannad after",
+      "user_id": 834308678521847828,
+      "results_count": 2,
+      "timestamp": "2025-08-05T13:20:54.739199"
+    },
+    {
+      "query": "long zu",
+      "user_id": 834308678521847828,
+      "results_count": 5,
+      "timestamp": "2025-08-05T13:21:05.823144"
+    },
+    {
+      "query": "clannad",
+      "user_id": 834308678521847828,
+      "results_count": 5,
+      "timestamp": "2025-08-05T17:13:42.763412"
+    }
+  ],
+  "tracking_history": [
+    {
+      "action": "add",
+      "anime_id": 58811,
+      "anime_title": "Tougen Anki",
+      "user_id": 834308678521847828,
+      "timestamp": "2025-08-05T02:01:45.026738"
+    },
+    {
+      "action": "add",
+      "anime_id": 58811,
+      "anime_title": "Tougen Anki",
+      "user_id": 834308678521847828,
+      "timestamp": "2025-08-05T02:28:35.442689"
+    },
+    {
+      "action": "add",
+      "anime_id": 58811,
+      "anime_title": "Tougen Anki",
+      "user_id": 834308678521847828,
+      "timestamp": "2025-08-05T02:33:18.665130"
+    },
+    {
+      "action": "add",
+      "anime_id": 55809,
+      "anime_title": "Xian Ni",
+      "user_id": 834308678521847828,
+      "timestamp": "2025-08-05T02:40:30.461720"
+    },
+    {
+      "action": "remove",
+      "anime_id": 55809,
+      "anime_title": "Xian Ni",
+      "user_id": 834308678521847828,
+      "timestamp": "2025-08-05T13:36:19.457548"
+    }
+  ],
+  "users": {
+    "834308678521847828": {
+      "total_commands": 54,
+      "commands": {
+        "recommend": 14,
+        "stats": 1,
+        "search": 10,
+        "infodiscover": 2,
+        "tracklist": 17,
+        "track": 4,
+        "untrack": 1,
+        "progress": 5
+      },
+      "first_used": "2025-08-05",
+      "last_used": "2025-08-05"
+    }
+  },
+  "daily_usage": {
+    "2025-08-05": {
+      "recommend": 14,
+      "stats": 1,
+      "search": 10,
+      "infodiscover": 2,
+      "tracklist": 17,
+      "track": 4,
+      "untrack": 1,
+      "progress": 5
+    }
+  },
+  "start_date": "2025-08-05T00:20:24.437115"
+}

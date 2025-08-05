@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Episode Progress - Anime Bot Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1 class="sidebar-title">🎌 Anime Bot</h1>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard') }}">📊 Dashboard</a></li>
+            <li><a href="{{ url_for('tracking') }}">📺 Tracking</a></li>
+            <li><a href="{{ url_for('progress') }}" class="active">⏰ Progress</a></li>
+            <li><a href="{{ url_for('seasonal') }}">🌸 Seasonal</a></li>
+            <li><a href="{{ url_for('analytics') }}">📈 Analytics</a></li>
+            <li><a href="{{ url_for('settings') }}">⚙️ Settings</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">⏰ Episode Progress</h1>
+            <p class="page-description">Lacak episode terbaru dan jadwal tayang anime favoritmu</p>
+        </div>
+
+        <!-- Progress Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🔴</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="airingCount">0</div>
+                    <div class="stat-label">Sedang Tayang</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏰</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="nextEpisodeCount">0</div>
+                    <div class="stat-label">Episode Baru Hari Ini</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📺</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="totalProgress">0%</div>
+                    <div class="stat-label">Progress Rata-rata</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Controls -->
+        <div class="controls-bar">
+            <div class="control-group">
+                <button id="refreshProgress" class="btn btn-primary">
+                    🔄 Refresh Progress
+                </button>
+                <button id="autoRefresh" class="btn btn-secondary">
+                    ⚡ Auto Refresh: OFF
+                </button>
+            </div>
+            <div class="control-group">
+                <select id="filterStatus" class="form-select">
+                    <option value="all">Semua Status</option>
+                    <option value="airing">Sedang Tayang</option>
+                    <option value="completed">Selesai</option>
+                </select>
+                <input type="text" id="searchProgress" placeholder="🔍 Cari anime..." class="form-input">
+            </div>
+        </div>
+
+        <!-- Progress Grid -->
+        <div class="content-grid" id="progressGrid">
+            <div class="loading-spinner">
+                <div class="spinner"></div>
+                <p>Loading progress data...</p>
+            </div>
+        </div>
+
+        <!-- Progress Detail Modal -->
+        <div id="progressModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalTitle">Episode Progress</h3>
+                    <button class="modal-close">&times;</button>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <!-- Progress detail content will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Progress page specific functionality
+        let autoRefreshInterval = null;
+        let progressData = [];
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadProgressData();
+            setupProgressEventListeners();
+        });
+        
+        function setupProgressEventListeners() {
+            // Refresh button
+            document.getElementById('refreshProgress').addEventListener('click', loadProgressData);
+            
+            // Auto refresh toggle
+            document.getElementById('autoRefresh').addEventListener('click', toggleAutoRefresh);
+            
+            // Filter and search
+            document.getElementById('filterStatus').addEventListener('change', filterProgress);
+            document.getElementById('searchProgress').addEventListener('input', filterProgress);
+            
+            // Modal close
+            document.querySelector('.modal-close').addEventListener('click', closeModal);
+        }
+        
+        async function loadProgressData() {
+            try {
+                showLoading();
+                const response = await fetch('/api/tracking');
+                const data = await response.json();
+                
+                if (data.success) {
+                    progressData = data.data;
+                    await enrichProgressData();
+                    displayProgressData(progressData);
+                    updateProgressStats();
+                } else {
+                    showError('Failed to load progress data');
+                }
+            } catch (error) {
+                showError('Error loading progress data: ' + error.message);
+            }
+        }
+        
+        async function enrichProgressData() {
+            // Enrich progress data with detailed airing info
+            for (let anime of progressData) {
+                try {
+                    const progressResponse = await fetch(`/api/progress/${anime.id}`);
+                    if (progressResponse.ok) {
+                        const progressDetail = await progressResponse.json();
+                        if (progressDetail.success) {
+                            anime.progress_percentage = progressDetail.anime_info.progress_percentage;
+                            anime.next_episode = progressDetail.next_episode;
+                        }
+                    }
+                } catch (error) {
+                    console.warn(`Failed to get progress for anime ${anime.id}:`, error);
+                }
+            }
+        }
+        
+        function displayProgressData(data) {
+            const grid = document.getElementById('progressGrid');
+            
+            if (!data || data.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📺</div>
+                        <h3>Belum Ada Anime</h3>
+                        <p>Tambahkan anime ke tracking untuk melihat progress episode</p>
+                        <a href="/tracking" class="btn btn-primary">Mulai Tracking</a>
+                    </div>
+                `;
+                return;
+            }
+            
+            grid.innerHTML = data.map(anime => createProgressCard(anime)).join('');
+            
+            // Add click listeners to progress cards
+            document.querySelectorAll('.progress-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const animeId = card.dataset.animeId;
+                    showProgressDetail(animeId);
+                });
+            });
+        }
+        
+        function createProgressCard(anime) {
+            const progressPercentage = anime.progress_percentage || 0;
+            const progressBar = Math.round(progressPercentage);
+            const isAiring = anime.status && anime.status.toLowerCase().includes('airing');
+            
+            let countdownHtml = '';
+            if (anime.next_episode && anime.next_episode.countdown) {
+                const countdown = anime.next_episode.countdown;
+                const countdownText = formatCountdown(countdown);
+                countdownHtml = `
+                    <div class="countdown-timer" data-countdown='${JSON.stringify(countdown)}'>
+                        <div class="countdown-label">Episode ${anime.next_episode.episode}</div>
+                        <div class="countdown-time">${countdownText}</div>
+                    </div>
+                `;
+            }
+            
+            return `
+                <div class="progress-card ${isAiring ? 'airing' : 'completed'}" data-anime-id="${anime.id}">
+                    <div class="progress-card-header">
+                        <img src="${anime.image_url || '/static/images/placeholder.svg'}" 
+                             alt="${anime.title}" class="progress-image">
+                        <div class="progress-info">
+                            <h3 class="progress-title">${anime.title}</h3>
+                            <p class="progress-status ${isAiring ? 'status-airing' : 'status-completed'}">
+                                ${isAiring ? '🔴 Sedang Tayang' : '✅ Selesai'}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-bar-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${progressBar}%"></div>
+                        </div>
+                        <div class="progress-text">
+                            ${anime.current_episode}/${anime.total_episodes || '?'} episodes (${progressPercentage.toFixed(1)}%)
+                        </div>
+                    </div>
+                    
+                    ${countdownHtml}
+                    
+                    <div class="progress-actions">
+                        <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); updateEpisodeProgress(${anime.id}, 1)">
+                            ➕ Episode
+                        </button>
+                        <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); updateEpisodeProgress(${anime.id}, -1)">
+                            ➖ Episode
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function formatCountdown(countdown) {
+            if (countdown.days > 0) {
+                return `${countdown.days}d ${countdown.hours}h`;
+            } else if (countdown.hours > 0) {
+                return `${countdown.hours}h ${countdown.minutes}m`;
+            } else {
+                return `${countdown.minutes}m`;
+            }
+        }
+        
+        function updateProgressStats() {
+            const airingAnime = progressData.filter(anime => 
+                anime.status && anime.status.toLowerCase().includes('airing')).length;
+            
+            const nextEpisodeToday = progressData.filter(anime => {
+                if (!anime.next_episode) return false;
+                const countdown = anime.next_episode.countdown;
+                return countdown.days === 0 && countdown.hours < 24;
+            }).length;
+            
+            const totalProgress = progressData.length > 0 
+                ? progressData.reduce((sum, anime) => sum + (anime.progress_percentage || 0), 0) / progressData.length
+                : 0;
+            
+            document.getElementById('airingCount').textContent = airingAnime;
+            document.getElementById('nextEpisodeCount').textContent = nextEpisodeToday;
+            document.getElementById('totalProgress').textContent = totalProgress.toFixed(1) + '%';
+        }
+        
+        function filterProgress() {
+            const statusFilter = document.getElementById('filterStatus').value;
+            const searchTerm = document.getElementById('searchProgress').value.toLowerCase();
+            
+            let filteredData = progressData.filter(anime => {
+                const matchesStatus = statusFilter === 'all' || 
+                    (statusFilter === 'airing' && anime.status && anime.status.toLowerCase().includes('airing')) ||
+                    (statusFilter === 'completed' && anime.status && !anime.status.toLowerCase().includes('airing'));
+                
+                const matchesSearch = !searchTerm || 
+                    anime.title.toLowerCase().includes(searchTerm) ||
+                    (anime.title_english && anime.title_english.toLowerCase().includes(searchTerm));
+                
+                return matchesStatus && matchesSearch;
+            });
+            
+            displayProgressData(filteredData);
+        }
+        
+        function toggleAutoRefresh() {
+            const button = document.getElementById('autoRefresh');
+            
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                button.textContent = '⚡ Auto Refresh: OFF';
+                button.classList.remove('btn-primary');
+                button.classList.add('btn-secondary');
+            } else {
+                autoRefreshInterval = setInterval(() => {
+                    loadProgressData();
+                    updateCountdowns();
+                }, 60000); // Refresh every minute
+                button.textContent = '⚡ Auto Refresh: ON';
+                button.classList.remove('btn-secondary');
+                button.classList.add('btn-primary');
+            }
+        }
+        
+        function updateCountdowns() {
+            document.querySelectorAll('.countdown-timer').forEach(timer => {
+                const countdownData = JSON.parse(timer.dataset.countdown);
+                // Decrease time by 1 minute
+                if (countdownData.minutes > 0) {
+                    countdownData.minutes--;
+                } else if (countdownData.hours > 0) {
+                    countdownData.hours--;
+                    countdownData.minutes = 59;
+                } else if (countdownData.days > 0) {
+                    countdownData.days--;
+                    countdownData.hours = 23;
+                    countdownData.minutes = 59;
+                }
+                
+                timer.dataset.countdown = JSON.stringify(countdownData);
+                timer.querySelector('.countdown-time').textContent = formatCountdown(countdownData);
+            });
+        }
+        
+        async function showProgressDetail(animeId) {
+            try {
+                const response = await fetch(`/api/progress/${animeId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayProgressModal(data);
+                } else {
+                    showError('Failed to load progress details');
+                }
+            } catch (error) {
+                showError('Error loading progress details: ' + error.message);
+            }
+        }
+        
+        function displayProgressModal(data) {
+            const anime = data.anime_info;
+            const modal = document.getElementById('progressModal');
+            const title = document.getElementById('modalTitle');
+            const body = document.getElementById('modalBody');
+            
+            title.textContent = anime.title;
+            
+            let nextEpisodeHtml = '';
+            if (data.next_episode) {
+                const countdown = data.next_episode.countdown;
+                nextEpisodeHtml = `
+                    <div class="progress-detail-section">
+                        <h4>🔴 Episode Berikutnya</h4>
+                        <div class="next-episode-info">
+                            <div class="episode-number">Episode ${data.next_episode.episode}</div>
+                            <div class="episode-countdown">${formatCountdown(countdown)} lagi</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            body.innerHTML = `
+                <div class="progress-detail">
+                    <div class="progress-detail-header">
+                        <img src="${anime.image_url || '/static/images/placeholder.svg'}" 
+                             alt="${anime.title}" class="detail-image">
+                        <div class="detail-info">
+                            <h3>${anime.title}</h3>
+                            ${anime.title_english ? `<p class="english-title">${anime.title_english}</p>` : ''}
+                            <p class="anime-status">${anime.status}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-detail-section">
+                        <h4>📺 Progress</h4>
+                        <div class="progress-bar-large">
+                            <div class="progress-fill" style="width: ${anime.progress_percentage}%"></div>
+                        </div>
+                        <div class="progress-stats">
+                            <span>Episode: ${anime.current_episode}/${anime.episodes || '?'}</span>
+                            <span>Progress: ${anime.progress_percentage}%</span>
+                        </div>
+                    </div>
+                    
+                    ${nextEpisodeHtml}
+                    
+                    <div class="progress-detail-actions">
+                        <button class="btn btn-primary" onclick="updateEpisodeProgress(${anime.id}, 1)">
+                            ➕ Tambah Episode
+                        </button>
+                        <button class="btn btn-secondary" onclick="updateEpisodeProgress(${anime.id}, -1)">
+                            ➖ Kurangi Episode
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            modal.style.display = 'block';
+        }
+        
+        function closeModal() {
+            document.getElementById('progressModal').style.display = 'none';
+        }
+        
+        async function updateEpisodeProgress(animeId, change) {
+            // This would need a backend endpoint to update episode progress
+            showToast(`Episode progress update coming soon!`, 'info');
+        }
+        
+        function showLoading() {
+            document.getElementById('progressGrid').innerHTML = `
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>Loading progress data...</p>
+                </div>
+            `;
+        }
+        
+        function showError(message) {
+            document.getElementById('progressGrid').innerHTML = `
+                <div class="error-state">
+                    <div class="error-icon">❌</div>
+                    <h3>Error</h3>
+                    <p>${message}</p>
+                    <button class="btn btn-primary" onclick="loadProgressData()">Try Again</button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

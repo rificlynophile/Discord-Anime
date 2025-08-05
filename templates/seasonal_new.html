@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+
+{% block title %}Seasonal Anime - Anime Bot{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Seasonal Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="dashboard-header">
+                <h1 class="dashboard-title">🌟 Seasonal Anime Discovery</h1>
+                <p class="dashboard-subtitle">Discover trending anime from current season</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Season Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">📺</div>
+                <div class="stat-info">
+                    <h3>{{ seasonal_anime|length }}</h3>
+                    <p>Total Anime</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">⭐</div>
+                <div class="stat-info">
+                    <h3>{{ seasonal_anime|selectattr('score', '>', 7.0)|list|length }}</h3>
+                    <p>High Rated (7+)</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-info">
+                    <h3>{{ seasonal_anime|selectattr('status', 'equalto', 'Currently Airing')|list|length }}</h3>
+                    <p>Currently Airing</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon">🔥</div>
+                <div class="stat-info">
+                    <h3>{{ seasonal_anime|selectattr('popularity', '<', 1000)|list|length }}</h3>
+                    <p>Popular (Top 1000)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label>Filter by Score:</label>
+                    <select id="scoreFilter" class="form-select">
+                        <option value="all">All Scores</option>
+                        <option value="8">8.0+ Rating</option>
+                        <option value="7">7.0+ Rating</option>
+                        <option value="6">6.0+ Rating</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Filter by Status:</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Status</option>
+                        <option value="Currently Airing">Currently Airing</option>
+                        <option value="Finished Airing">Finished Airing</option>
+                        <option value="Not yet aired">Not yet aired</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Sort by:</label>
+                    <select id="sortBy" class="form-select">
+                        <option value="score">Highest Score</option>
+                        <option value="popularity">Most Popular</option>
+                        <option value="title">Title (A-Z)</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <button id="refreshBtn" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                </div>
+                
+                <div class="control-group">
+                    <button id="autoTrackBtn" class="btn btn-success">
+                        <i class="bi bi-stars"></i> Auto Track Popular
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seasonal Anime Grid -->
+    <div class="row">
+        <div class="col-12">
+            {% if seasonal_anime %}
+                <!-- Pagination Info -->
+                <div class="pagination-header">
+                    <span class="pagination-info">
+                        Showing <span id="currentStart">1</span>-<span id="currentEnd">6</span> of <span id="totalCount">{{ seasonal_anime|length }}</span> anime
+                    </span>
+                    <div class="pagination-controls">
+                        <button id="prevBtn" class="btn btn-outline-secondary" disabled>
+                            <i class="bi bi-chevron-left"></i> Previous
+                        </button>
+                        <span id="pageIndicator" class="page-indicator">Page 1</span>
+                        <button id="nextBtn" class="btn btn-outline-secondary">
+                            Next <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Anime Cards Grid -->
+                <div id="animeContainer" class="anime-grid">
+                    {% for anime in seasonal_anime %}
+                    <div class="anime-card-wrapper" 
+                         data-score="{{ anime.score or 0 }}" 
+                         data-status="{{ anime.status }}" 
+                         data-title="{{ anime.title.lower() }}"
+                         data-popularity="{{ anime.popularity or 9999 }}"
+                         data-index="{{ loop.index0 }}">
+                        <div class="seasonal-anime-card">
+                            <div class="anime-image">
+                                <img src="{{ anime.image_url or '/static/images/placeholder.svg' }}" 
+                                     alt="{{ anime.title }}"
+                                     onerror="this.src='/static/images/placeholder.svg'">
+                                <div class="anime-status-badge">
+                                    <span class="badge bg-{{ 'success' if anime.status == 'Currently Airing' else ('primary' if anime.status == 'Finished Airing' else 'warning') }}">
+                                        {{ anime.status }}
+                                    </span>
+                                </div>
+                                {% if anime.score and anime.score > 7.0 %}
+                                <div class="score-badge">
+                                    ⭐ {{ anime.score }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="anime-content">
+                                <h5 class="anime-title">{{ anime.title }}</h5>
+                                {% if anime.title_english and anime.title_english != anime.title %}
+                                    <p class="anime-english-title">{{ anime.title_english }}</p>
+                                {% endif %}
+                                
+                                <div class="anime-meta">
+                                    <div class="meta-item">
+                                        <span class="meta-label">Episodes:</span>
+                                        <span class="meta-value">{{ anime.episodes or 'TBA' }}</span>
+                                    </div>
+                                    {% if anime.score %}
+                                    <div class="meta-item">
+                                        <span class="meta-label">Score:</span>
+                                        <span class="meta-value">{{ anime.score }}/10</span>
+                                    </div>
+                                    {% endif %}
+                                    {% if anime.popularity %}
+                                    <div class="meta-item">
+                                        <span class="meta-label">Popularity:</span>
+                                        <span class="meta-value">#{{ anime.popularity }}</span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                {% if anime.synopsis %}
+                                <div class="anime-synopsis">
+                                    <p>{{ anime.synopsis[:120] }}{% if anime.synopsis|length > 120 %}...{% endif %}</p>
+                                </div>
+                                {% endif %}
+                                
+                                <div class="anime-actions">
+                                    {% if anime.url %}
+                                        <a href="{{ anime.url }}" target="_blank" class="action-btn">
+                                            <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                    {% endif %}
+                                    <button class="action-btn success" onclick="trackSeasonalAnime({{ anime.mal_id }})">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-collection"></i>
+                    <h3>No Seasonal Anime Found</h3>
+                    <p>Unable to load seasonal anime. Please try refreshing.</p>
+                    <button id="emptyRefreshBtn" class="btn btn-primary">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh Data
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 mb-0">Processing...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Seasonal Anime JavaScript
+let currentPage = 1;
+const itemsPerPage = 6;
+let filteredAnime = [];
+let allAnime = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeSeasonal();
+});
+
+function initializeSeasonal() {
+    // Get all anime cards
+    allAnime = Array.from(document.querySelectorAll('.anime-card-wrapper'));
+    filteredAnime = [...allAnime];
+    
+    // Initialize pagination
+    updatePagination();
+    
+    // Event listeners
+    document.getElementById('scoreFilter')?.addEventListener('change', filterAnime);
+    document.getElementById('statusFilter')?.addEventListener('change', filterAnime);
+    document.getElementById('sortBy')?.addEventListener('change', sortAnime);
+    document.getElementById('refreshBtn')?.addEventListener('click', refreshData);
+    document.getElementById('emptyRefreshBtn')?.addEventListener('click', refreshData);
+    document.getElementById('autoTrackBtn')?.addEventListener('click', autoTrackPopular);
+    document.getElementById('prevBtn')?.addEventListener('click', () => changePage(-1));
+    document.getElementById('nextBtn')?.addEventListener('click', () => changePage(1));
+}
+
+function updatePagination() {
+    const totalItems = filteredAnime.length;
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    
+    // Hide all cards first
+    allAnime.forEach(card => card.style.display = 'none');
+    
+    // Show cards for current page
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+    
+    for (let i = startIndex; i < endIndex; i++) {
+        if (filteredAnime[i]) {
+            filteredAnime[i].style.display = 'block';
+        }
+    }
+    
+    // Update pagination controls
+    const currentStart = document.getElementById('currentStart');
+    const currentEnd = document.getElementById('currentEnd');
+    const totalCount = document.getElementById('totalCount');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    
+    if (currentStart) currentStart.textContent = totalItems > 0 ? startIndex + 1 : 0;
+    if (currentEnd) currentEnd.textContent = endIndex;
+    if (totalCount) totalCount.textContent = totalItems;
+    if (pageIndicator) pageIndicator.textContent = `Page ${currentPage} of ${totalPages || 1}`;
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+}
+
+function changePage(direction) {
+    const totalPages = Math.ceil(filteredAnime.length / itemsPerPage);
+    const newPage = currentPage + direction;
+    
+    if (newPage >= 1 && newPage <= totalPages) {
+        currentPage = newPage;
+        updatePagination();
+    }
+}
+
+function filterAnime() {
+    const scoreFilter = document.getElementById('scoreFilter').value;
+    const statusFilter = document.getElementById('statusFilter').value;
+    
+    filteredAnime = allAnime.filter(card => {
+        const score = parseFloat(card.getAttribute('data-score')) || 0;
+        const status = card.getAttribute('data-status');
+        
+        let scoreMatch = true;
+        if (scoreFilter !== 'all') {
+            const minScore = parseFloat(scoreFilter);
+            scoreMatch = score >= minScore;
+        }
+        
+        let statusMatch = true;
+        if (statusFilter !== 'all') {
+            statusMatch = status === statusFilter;
+        }
+        
+        return scoreMatch && statusMatch;
+    });
+    
+    currentPage = 1;
+    updatePagination();
+}
+
+function sortAnime() {
+    const sortBy = document.getElementById('sortBy').value;
+    
+    filteredAnime.sort((a, b) => {
+        let aVal, bVal;
+        
+        switch(sortBy) {
+            case 'score':
+                aVal = parseFloat(a.getAttribute('data-score')) || 0;
+                bVal = parseFloat(b.getAttribute('data-score')) || 0;
+                return bVal - aVal; // Descending
+            case 'popularity':
+                aVal = parseInt(a.getAttribute('data-popularity')) || 9999;
+                bVal = parseInt(b.getAttribute('data-popularity')) || 9999;
+                return aVal - bVal; // Ascending (lower number = more popular)
+            case 'title':
+                aVal = a.getAttribute('data-title');
+                bVal = b.getAttribute('data-title');
+                return aVal.localeCompare(bVal);
+            default:
+                return 0;
+        }
+    });
+    
+    updatePagination();
+}
+
+function refreshData() {
+    showLoading();
+    setTimeout(() => {
+        location.reload();
+    }, 1000);
+}
+
+function trackSeasonalAnime(animeId) {
+    showLoading();
+    
+    fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ anime_id: animeId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoading();
+        if (data.success) {
+            showToast('Anime added to tracking!', 'success');
+        } else {
+            showToast('Failed to track anime: ' + data.error, 'error');
+        }
+    })
+    .catch(error => {
+        hideLoading();
+        showToast('Error tracking anime', 'error');
+    });
+}
+
+function autoTrackPopular() {
+    const btn = document.getElementById('autoTrackBtn');
+    const originalText = btn.innerHTML;
+    
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Auto Tracking...';
+    btn.disabled = true;
+    
+    fetch('/api/autodiscover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('Auto-tracking completed!', 'success');
+        } else {
+            showToast('Auto-tracking failed: ' + data.error, 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Auto-tracking error', 'error');
+    })
+    .finally(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+}
+
+function showLoading() {
+    const modal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    modal.show();
+}
+
+function hideLoading() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('loadingModal'));
+    if (modal) modal.hide();
+}
+
+function showToast(message, type) {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.classList.add('show');
+    }, 100);
+    
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Discord Anime Bot{% endblock %}
+
+{% block content %}
+<div class="grid">
+    <div class="card">
+        <h2>📈 Usage Analytics</h2>
+        <div class="chart-container">
+            <canvas id="usageChart" width="400" height="200"></canvas>
+        </div>
+    </div>
+    
+    <div class="card">
+        <h2>🎯 Command Statistics</h2>
+        <div class="grid-4">
+            {% for command, count in command_stats.items() %}
+            <div class="stat-item">
+                <span class="stat-value">{{ count }}</span>
+                <span class="stat-label">/{{ command }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="card">
+        <h2>👥 User Activity</h2>
+        <div class="anime-list">
+            {% for user in active_users %}
+            <div class="anime-item">
+                <div class="anime-info">
+                    <h4>{{ user.username }}</h4>
+                    <p>{{ user.command_count }} commands used</p>
+                    <p>Last active: {{ user.last_active.strftime('%d/%m/%Y %H:%M') }}</p>
+                </div>
+                <div class="anime-status status-watching">
+                    Active
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="card">
+        <h2>🔥 Popular Anime</h2>
+        <div class="anime-list">
+            {% for anime in popular_anime %}
+            <div class="anime-item">
+                <img src="{{ anime.image_url or '/static/images/placeholder.svg' }}" alt="{{ anime.title }}" class="anime-poster" onerror="this.src='/static/images/placeholder.svg'">
+                <div class="anime-info">
+                    <h4>{{ anime.title }}</h4>
+                    <p>{{ anime.search_count }} searches</p>
+                    <p>Score: {{ anime.score or 'N/A' }} ⭐</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Usage Chart
+    const ctx = document.getElementById('usageChart').getContext('2d');
+    const usageChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ usage_labels | tojson }},
+            datasets: [{
+                label: 'Commands Used',
+                data: {{ usage_data | tojson }},
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                },
+                x: {
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

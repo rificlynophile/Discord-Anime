@@ -1,0 +1,498 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Anime Bot{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-lg-6 col-md-6">
+        <div class="stats-card modern-card">
+            <div class="stats-icon">
+                <i class="bi bi-collection-play"></i>
+            </div>
+            <div class="stats-content">
+                <h3 class="stats-number" data-stat="total_tracked">{{ stats.total_tracked }}</h3>
+                <p class="stats-label">Total Tracked</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-lg-6 col-md-6">
+        <div class="stats-card modern-card">
+            <div class="stats-icon">
+                <i class="bi bi-broadcast"></i>
+            </div>
+            <div class="stats-content">
+                <h3 class="stats-number" data-stat="currently_airing">{{ stats.currently_airing }}</h3>
+                <p class="stats-label">Currently Airing</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-lg-6 col-md-6">
+        <div class="stats-card modern-card">
+            <div class="stats-icon">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stats-content">
+                <h3 class="stats-number" data-stat="completed">{{ stats.completed }}</h3>
+                <p class="stats-label">Completed</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-lg-6 col-md-6">
+        <div class="stats-card modern-card">
+            <div class="stats-icon">
+                <i class="bi bi-plus-circle"></i>
+            </div>
+            <div class="stats-content">
+                <h3 class="stats-number" data-stat="recent_additions">{{ stats.recent_additions }}</h3>
+                <p class="stats-label">Recent (7 days)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Status -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">🟢 Server Status: Online</h6>
+                        <small class="text-muted last-update">Last updated: {{ current_time }}</small>
+                    </div>
+                    <div>
+                        <span class="badge bg-success">
+                            <i class="bi bi-wifi"></i> Connected
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">🚀 Quick Actions</h5>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-success w-100" id="autoDiscoverBtn" data-loading="true">
+                            <i class="bi bi-magic"></i> Auto Discover
+                            <small class="d-block">Find new seasonal anime</small>
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-info w-100" data-bs-toggle="modal" data-bs-target="#searchModal">
+                            <i class="bi bi-search"></i> Search & Track
+                            <small class="d-block">Find specific anime</small>
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-warning w-100" onclick="window.location.href='{{ url_for('seasonal_anime') }}'">
+                            <i class="bi bi-calendar3"></i> View Seasonal
+                            <small class="d-block">Browse current season</small>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tracked Anime List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📺 Tracked Anime ({{ anime_list|length }})</h5>
+                <div class="d-flex gap-2">
+                    <div class="input-group input-group-sm" style="width: 200px;">
+                        <input type="text" class="form-control" id="animeSearch" placeholder="Search anime...">
+                        <span class="input-group-text">
+                            <i class="bi bi-search"></i>
+                        </span>
+                    </div>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary" onclick="sortAnime('title')">
+                            <i class="bi bi-sort-alpha-down"></i> Title
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="sortAnime('progress')">
+                            <i class="bi bi-bar-chart"></i> Progress
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="sortAnime('status')">
+                            <i class="bi bi-clock"></i> Status
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if anime_list %}
+                    <!-- Pagination Controls -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="pagination-info">
+                            <small class="text-muted">Showing <span id="currentRange">1-4</span> of {{ anime_list|length }} anime</small>
+                        </div>
+                        <div class="pagination-controls">
+                            <button class="btn btn-sm btn-outline-primary" id="prevPage" disabled>
+                                <i class="bi bi-chevron-left"></i> Previous
+                            </button>
+                            <span class="mx-2 text-muted" id="pageInfo">Page 1</span>
+                            <button class="btn btn-sm btn-outline-primary" id="nextPage">
+                                Next <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-4" id="animeGrid">
+                        {% for anime in anime_list %}
+                        <div class="col-xl-3 col-lg-4 col-md-6 anime-card" 
+                             data-title="{{ anime.title.lower() }}" 
+                             data-progress="{{ anime.progress }}" 
+                             data-status="{{ anime.status.lower() }}"
+                             data-index="{{ loop.index0 }}"
+                             style="{% if loop.index0 < 4 %}display: block;{% else %}display: none;{% endif %}">
+                            <div class="modern-anime-card">
+                                <div class="anime-image-container">
+                                    <img src="{{ anime.image_url or '/static/images/placeholder.svg' }}" 
+                                         alt="{{ anime.title }}"
+                                         onerror="this.src='/static/images/placeholder.svg'"
+                                         loading="lazy"
+                                         onclick="showImageModal(this.src, this.alt)"
+                                         style="cursor: pointer;">
+                                    <div class="anime-overlay">
+                                        <div class="anime-status">
+                                            <span class="status-badge status-{{ anime.status.lower().replace(' ', '-') }}">
+                                                {{ anime.status }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="anime-info">
+                                    <h6 class="anime-title">{{ anime.title }}</h6>
+                                    {% if anime.title_english and anime.title_english != anime.title %}
+                                        <p class="anime-subtitle">{{ anime.title_english }}</p>
+                                    {% endif %}
+                                    
+                                    <div class="anime-info">
+                                        <div class="episode-info">
+                                            {% if anime.total_episodes == "Ongoing" %}
+                                                <span class="episode-count">{{ anime.total_episodes }} series</span>
+                                            {% elif anime.total_episodes == "Complete" %}
+                                                <span class="episode-count">{{ anime.total_episodes }} series</span>
+                                            {% elif anime.total_episodes == "TBA" %}
+                                                <span class="episode-count">Episodes TBA</span>
+                                            {% elif anime.total_episodes %}
+                                                <span class="episode-count">{{ anime.total_episodes }} episodes</span>
+                                            {% else %}
+                                                <span class="episode-count">Episodes unknown</span>
+                                            {% endif %}
+                                            {% if anime.status == 'finished airing' %}
+                                                <span class="status-complete">✓ Complete</span>
+                                            {% elif anime.status == 'currently airing' %}
+                                                <span class="status-airing">📺 Airing</span>
+                                            {% else %}
+                                                <span class="status-upcoming">🔜 Upcoming</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="anime-actions">
+                                        {% if anime.url %}
+                                            <a href="{{ anime.url }}" target="_blank" class="btn-action">
+                                                <i class="bi bi-box-arrow-up-right"></i>
+                                            </a>
+                                        {% endif %}
+                                        <button class="btn-action" data-anime-id="{{ anime.id }}" data-anime-title="{{ anime.title|replace('"', '&quot;')|replace("'", '&#x27;') }}" onclick="untrackAnimeById(this)">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-collection text-muted" style="font-size: 4rem;"></i>
+                        <h4 class="text-muted mt-3">No Anime Tracked Yet</h4>
+                        <p class="text-muted">Start tracking anime by using the search function or auto-discovery.</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#searchModal">
+                            <i class="bi bi-search"></i> Search Anime
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Modal for Full HD View -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-dark">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-white" id="imageModalLabel">Anime Image</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-0">
+                <img id="fullsizeImage" src="" alt="Full size anime image" class="img-fluid" style="max-height: 80vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search Modal -->
+<div class="modal fade" id="searchModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Search & Track Anime</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <input type="text" class="form-control" id="searchInput" placeholder="Enter anime title...">
+                </div>
+                <button type="button" class="btn btn-primary" id="searchBtn">
+                    <i class="bi bi-search"></i> Search
+                </button>
+                
+                <div id="searchResults" class="mt-4"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Spinner -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3 mb-0">Processing request...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-discover button
+    document.getElementById('autoDiscoverBtn').addEventListener('click', function() {
+        const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+        loadingModal.show();
+        
+        fetch('/api/autodiscover', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            loadingModal.hide();
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            loadingModal.hide();
+            alert('Error: ' + error);
+        });
+    });
+    
+    // Search functionality
+    document.getElementById('searchBtn').addEventListener('click', function() {
+        const query = document.getElementById('searchInput').value;
+        if (!query) return;
+        
+        const resultsDiv = document.getElementById('searchResults');
+        resultsDiv.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div></div>';
+        
+        fetch('/api/search', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({query: query})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.results && data.results.length > 0) {
+                let html = '<div class="row">';
+                data.results.forEach(anime => {
+                    // Handle genres array - simplified
+                    let genreHtml = '';
+                    if (anime.genres && Array.isArray(anime.genres)) {
+                        genreHtml = anime.genres.slice(0, 3).map(genre => 
+                            `<span class="badge bg-secondary me-1">${genre}</span>`
+                        ).join('');
+                    }
+                    
+                    html += `
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                ${anime.image_url ? `<img src="${anime.image_url}" class="card-img-top" style="height: 200px; object-fit: cover;" alt="${anime.title}">` : ''}
+                                <div class="card-body d-flex flex-column">
+                                    <h6 class="card-title">${anime.title}</h6>
+                                    ${anime.title_english && anime.title_english !== anime.title ? `<p class="text-muted small mb-2"><strong>English:</strong> ${anime.title_english}</p>` : ''}
+                                    
+                                    <!-- Genres -->
+                                    ${genreHtml ? `<div class="mb-2">${genreHtml}</div>` : ''}
+                                    
+                                    <p class="card-text small flex-grow-1">${anime.synopsis || 'No synopsis available'}</p>
+                                    
+                                    <!-- Details -->
+                                    <div class="mb-2">
+                                        <small class="text-muted d-block">
+                                            <strong>Episodes:</strong> ${anime.episodes || 'N/A'} • 
+                                            <strong>Score:</strong> ${anime.score ? anime.score + '/10' : 'N/A'}
+                                        </small>
+                                        <small class="text-muted d-block">
+                                            <strong>Status:</strong> ${anime.status || 'Unknown'}
+                                        </small>
+                                        ${anime.year ? `<small class="text-muted d-block"><strong>Year:</strong> ${anime.year}</small>` : ''}
+                                    </div>
+                                    
+                                    <div class="mt-auto">
+                                        <button class="btn btn-success btn-sm w-100" onclick="trackAnime(${anime.mal_id})">
+                                            <i class="bi bi-plus"></i> Track Anime
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                resultsDiv.innerHTML = html;
+            } else {
+                resultsDiv.innerHTML = '<p class="text-center text-muted">No results found</p>';
+            }
+        })
+        .catch(error => {
+            resultsDiv.innerHTML = '<p class="text-center text-danger">Error: ' + error + '</p>';
+        });
+    });
+    
+    // Enter key for search
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            document.getElementById('searchBtn').click();
+        }
+    });
+});
+
+function trackAnime(animeId) {
+    const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    loadingModal.show();
+    
+    fetch('/api/track', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({anime_id: animeId})
+    })
+    .then(response => response.json())
+    .then(data => {
+        loadingModal.hide();
+        if (data.success) {
+            alert(`${title} has been added to tracking!`);
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        loadingModal.hide();
+        alert('Error: ' + error);
+    });
+}
+
+function untrackAnime(animeId, title) {
+    if (!confirm(`Are you sure you want to stop tracking "${title}"?`)) return;
+    
+    const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    loadingModal.show();
+    
+    fetch('/api/untrack', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({anime_id: animeId})
+    })
+    .then(response => response.json())
+    .then(data => {
+        loadingModal.hide();
+        if (data.success) {
+            alert(`${title} has been removed from tracking!`);
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        loadingModal.hide();
+        alert('Error: ' + error);
+    });
+}
+
+function sortAnime(sortBy) {
+    const grid = document.getElementById('animeGrid');
+    const cards = Array.from(grid.children);
+    
+    cards.sort((a, b) => {
+        let aVal, bVal;
+        
+        switch(sortBy) {
+            case 'title':
+                aVal = a.dataset.title;
+                bVal = b.dataset.title;
+                break;
+            case 'progress':
+                aVal = parseInt(a.dataset.progress);
+                bVal = parseInt(b.dataset.progress);
+                return bVal - aVal; // Descending for progress
+            case 'status':
+                aVal = a.dataset.status;
+                bVal = b.dataset.status;
+                break;
+        }
+        
+        return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+    });
+    
+    cards.forEach(card => grid.appendChild(card));
+}
+
+// Function to show image in modal for full HD view
+function showImageModal(imageUrl, title) {
+    const modal = new bootstrap.Modal(document.getElementById('imageModal'));
+    const fullsizeImage = document.getElementById('fullsizeImage');
+    const modalTitle = document.getElementById('imageModalLabel');
+    
+    fullsizeImage.src = imageUrl;
+    fullsizeImage.alt = 'Full size image of ' + (title || 'anime');
+    modalTitle.textContent = title;
+    
+    modal.show();
+}
+</script>
+{% endblock %}

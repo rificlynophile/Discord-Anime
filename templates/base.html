@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>{% block title %}Discord Anime Bot{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+</head>
+<body>
+    <div class="container">
+        {% block header %}
+        <div class="page-header">
+            <h1>🤖 Discord Anime Bot</h1>
+            <p>Comprehensive anime tracking and management dashboard</p>
+        </div>
+        {% endblock %}
+        
+        <nav class="nav">
+            <ul>
+                <li><a href="/" {% if request.endpoint == 'dashboard' %}class="active"{% endif %}>📊 Dashboard</a></li>
+                <!-- <li><a href="/seasonal" {% if request.endpoint == 'seasonal' %}class="active"{% endif %}>🌸 Seasonal</a></li> -->
+                <li><a href="/tracking" {% if request.endpoint == 'tracking' %}class="active"{% endif %}>📺 Tracking</a></li>
+                <li><a href="/analytics" {% if request.endpoint == 'analytics' %}class="active"{% endif %}>📈 Analytics</a></li>
+                <li><a href="/settings" {% if request.endpoint == 'settings' %}class="active"{% endif %}>⚙️ Settings</a></li>
+            </ul>
+        </nav>
+        
+        {% block content %}{% endblock %}
+    </div>
+    
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
