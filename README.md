@@ -31,21 +31,6 @@
 
 ---
 
-## 📁 Struktur Proyek
-
-Discord-Anime/
-├── bot/
-│ ├── episode_tracker.py
-│ └── anilist_api_client.py
-├── templates/
-│ └── dashboard_new.html
-├── .env.example
-├── requirements.txt
-├── web_panel.py
-└── README.md
-
----
-
 ## 🛠️ Cara Instalasi
 
 ### 1. Clone Repo
